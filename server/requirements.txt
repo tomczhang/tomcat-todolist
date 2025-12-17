@@ -1,0 +1,10 @@
+fastapi>=0.100.0
+uvicorn>=0.20.0
+langchain-core
+langchain-google-genai
+langgraph
+langserve[all]
+redis
+langgraph-checkpoint-redis
+pydantic
+python-dotenv
