@@ -1,26 +1,23 @@
 import os
-import redis
 from typing import TypedDict, Annotated
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
-from langgraph.checkpoint.redis import RedisSaver
+from langgraph.checkpoint.memory import MemorySaver
 
 # 1. 定义状态 (State)
 class AgentState(TypedDict):
     # add_messages: 这是一个 Reducer，它会自动把新消息追加到历史列表里
     messages: Annotated[list, add_messages]
 
-# 2. 初始化 Redis 记忆体 (Checkpointer)
-# Zeabur 提供的 REDIS_URL 环境变量会自动注入
-redis_url = os.getenv("REDIS_URL", "redis://localhost:6379")
-# 创建 Redis 连接池
-connection = redis.ConnectionPool.from_url(redis_url)
-checkpointer = RedisSaver(connection)
+# 2. 初始化记忆体 (Checkpointer)
+# 使用内存版本（开发测试用）
+checkpointer = MemorySaver()
 
 # 3. 定义节点 (Node) - 真正的业务逻辑
 def call_model(state: AgentState):
     # 自动读取环境变量 GOOGLE_API_KEY
+    print(f"DEBUG: Received messages: {state['messages']}")
     model = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
     response = model.invoke(state["messages"])
     # 返回的内容会自动被 add_messages 追加到 messages 列表中

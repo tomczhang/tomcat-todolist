@@ -1,3 +1,6 @@
+from dotenv import load_dotenv
+load_dotenv()
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from langserve import add_routes
@@ -22,11 +25,21 @@ app.add_middleware(
 async def redirect_root_to_docs():
     return {"message": "Server is running! Go to /docs to see the API."}
 
-# 核心：将 LangGraph 挂载到 /invoke 路径
+# 核心：将 LangGraph 挂载到 /agent 路径
+def per_req_config_modifier(config: dict, request) -> dict:
+    """为每个请求确保有 thread_id"""
+    config = config or {}
+    config.setdefault("configurable", {})
+    # 如果客户端没提供 thread_id，使用默认值
+    if "thread_id" not in config["configurable"]:
+        config["configurable"]["thread_id"] = "default-thread"
+    return config
+
 add_routes(
     app,
     graph_app,
     path="/agent",
+    per_req_config_modifier=per_req_config_modifier
 )
 
 if __name__ == "__main__":

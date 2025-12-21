@@ -1,27 +1,17 @@
-# 使用官方轻量级 Python 镜像
 FROM python:3.11-slim
 
-# 设置工作目录
+# 1. 安装 uv (复制编译好的二进制文件，速度极快)
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+
 WORKDIR /app
 
-# 防止 Python 生成 .pyc 文件，并让日志直接输出到 Zeabur 控制台
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-
-# 安装系统依赖 (编译 Redis 客户端可能需要)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    && rm -rf /var/lib/apt/lists/*
-
-# 复制依赖文件并安装
+# 2. 复制依赖文件
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
 
-# 复制当前目录下的所有代码到容器中
+# 3. 使用 uv 安装依赖
+# --system 表示直接安装到系统 Python，不创建虚拟环境 (Docker里通常不需要 venv)
+RUN uv pip install --system --no-cache -r requirements.txt
+
 COPY . .
 
-# 暴露 8000 端口 (LangServe 默认端口)
-EXPOSE 8000
-
-# 启动命令
-CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "server:server", "--host", "0.0.0.0", "--port", "8000"]
